@@ -1,21 +1,20 @@
 import { Request, Response, NextFunction } from "express";
-import { clerkClient, getAuth } from "@clerk/express";
+import { getAuth } from "@clerk/express";
 
-export const protectRoute = async (
+export const protectRoute = (
     req: Request,
     res: Response,
     next: NextFunction
 ) => {
+    const { userId } = getAuth(req);
 
-    const { isAuthenticated, userId } = getAuth(req);
-
-    if (!isAuthenticated || !userId) {
+    if (!userId) {
         return res.status(401).json({
-            error: "User not authenticated",
+            success: false,
+            message: "Please sign in to continue.",
         });
     }
 
-    res.locals.userId;
-
+    res.locals.userId = userId;
     next();
 };

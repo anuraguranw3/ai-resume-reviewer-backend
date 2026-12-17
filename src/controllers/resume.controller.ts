@@ -73,3 +73,73 @@ export const uploadResume = async (req: Request, res: Response) => {
         });
     }
 };
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export const listAnalyses = async (_req: Request, res: Response) => {
+    try {
+        const clerkUserId = res.locals.userId as string;
+
+        const user = await db.user.findUnique({ where: { clerkUserId } });
+        if (!user) {
+            return res.status(404).json({
+                success: false,
+                message: "User account not found. Please try signing in again.",
+            });
+        }
+
+        const analyses = await db.resumeAnalysis.findMany({
+            where: { userId: user.id },
+            orderBy: { createdAt: "desc" },
+        });
+
+        return res.status(200).json({ success: true, analyses });
+    } catch (error) {
+        console.error("List analyses error:", error);
+        return res.status(500).json({
+            success: false,
+            message: "Failed to load your analyses.",
+        });
+    }
+};
+
+export const getAnalysis = async (req: Request, res: Response) => {
+    try {
+        const clerkUserId = res.locals.userId as string;
+        const id = req.params.id as string;
+
+        if (!UUID_RE.test(id)) {
+            return res.status(404).json({
+                success: false,
+                message: "Analysis not found",
+            });
+        }
+
+        const user = await db.user.findUnique({ where: { clerkUserId } });
+        if (!user) {
+            return res.status(404).json({
+                success: false,
+                message: "User account not found. Please try signing in again.",
+            });
+        }
+
+        const analysis = await db.resumeAnalysis.findFirst({
+            where: { id, userId: user.id },
+        });
+
+        if (!analysis) {
+            return res.status(404).json({
+                success: false,
+                message: "Analysis not found",
+            });
+        }
+
+        return res.status(200).json({ success: true, analysis });
+    } catch (error) {
+        console.error("Get analysis error:", error);
+        return res.status(500).json({
+            success: false,
+            message: "Failed to load this analysis.",
+        });
+    }
+};
